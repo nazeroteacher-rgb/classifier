@@ -290,11 +290,28 @@ body.review .board{padding:14px 12px 20px}
 .rv-sec dd{margin:0;word-break:break-all}
 .rv-empty{color:#b0a593}
 .rv-pre{white-space:pre-wrap;font-size:12.5px;background:#f6f1e7;border-radius:8px;padding:8px;margin:6px 0 0;max-height:260px;overflow:auto}
+.rv-pbtn{margin-left:10px;vertical-align:middle;font-size:13px!important;padding:5px 10px!important}
+.rv-ptitle{display:none}
+@page{size:A4;margin:12mm}
 @media print{
-  body{background:#fff;padding:0} .frame,.board{background:#fff!important;box-shadow:none!important;padding:0!important;border-radius:0}
-  .board::before,.board::after,.mode,.rv-tools,.toast{display:none!important}
-  .sheet{box-shadow:none!important;border:1px solid #ddd}
-  .rv-pre{max-height:none}
+  html,body{height:auto;min-height:0}
+  body{background:#fff!important;padding:0!important;display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .frame,.board{display:block!important;background:#fff!important;box-shadow:none!important;padding:0!important;border-radius:0!important;min-height:0!important;overflow:visible!important}
+  .board::before,.board::after,.mode,.rv-tools,.toast,.rv-pbtn,#modalRoot{display:none!important}
+  #rev{display:block!important}
+  .sheet{box-shadow:none!important;border:none!important;background:#fff!important;max-width:none!important;padding:0!important;margin:0 0 10px!important}
+  .rv-card{break-before:page;page-break-before:always}
+  .rv-card>summary{list-style:none;font-size:18px;border-bottom:2px solid #2f5a43;padding-bottom:6px}
+  .rv-card>summary::-webkit-details-marker{display:none}
+  .rv-ptitle{display:block;font-size:12px;color:#555;margin-bottom:4px}
+  .rv-grid{grid-template-columns:1fr 1fr!important;gap:8px}
+  .rv-sec{break-inside:avoid;page-break-inside:avoid;font-size:12.5px;padding:8px 10px}
+  .rv-pre{max-height:none!important;overflow:visible!important;font-size:11px}
+  .rv-tbl{font-size:11.5px}
+  .rv-tbl td,.rv-tbl th{word-break:keep-all}
+  .rv-tbl td:nth-child(2),.rv-tbl td:nth-child(9){white-space:nowrap}
+  body.rv-one .rv-head,body.rv-one .rv-card:not(.rv-sel){display:none!important}
+  body.rv-one .rv-card.rv-sel{break-before:auto;page-break-before:auto}
 }
 </style>
 </head>
@@ -601,7 +618,7 @@ body.review .board{padding:14px 12px 20px}
           <button class="mini" id="rvOpen">📖 모두 펼치기</button>
           <button class="mini" id="rvClose">📕 모두 접기</button>
           <button class="mini fill" id="rvCsv">📥 엑셀(CSV) 내려받기</button>
-          <button class="mini fill" id="rvPrint">🖨️ 인쇄 · PDF 저장</button>
+          <button class="mini fill" id="rvPrint">🖨️ 전체 PDF (한 명당 한 쪽)</button>
           <button class="mini" id="rvHome">← 처음 화면</button>
         </div>
       </div>
@@ -1328,7 +1345,7 @@ const rvAcc = d => (rvHas(d.acc1) ? d.acc1+'%' : '—') + ' → ' + (rvHas(d.acc
 function rvDl(pairs){ return '<dl>'+pairs.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'; }
 async function loadReview(force){
   let rows; try{ rows=(await DB.list()).filter(r=>r.data); }catch(e){ $('rvSum').textContent='⚠ 기록을 불러오지 못했어요 — 인터넷 연결이나 저장소 설정을 확인해 주세요 ('+e.message+')'; return; }
-  const key=rows.map(r=>r.team+r.updated_at).join('|'); if(!force && key===rvKey) return; rvKey=key;
+  const key=rows.map(r=>r.team+r.updated_at).join('|'); if(!force && (key===rvKey || rvPrinting)) return; rvKey=key;
   rvRows=rows.sort((a,b)=>String(a.team).localeCompare(String(b.team),'ko')); drawReview();
 }
 function drawReview(){
@@ -1343,7 +1360,7 @@ function drawReview(){
       : '<tr><td colspan="10" style="text-align:center;color:#8a8175;padding:18px">아직 보낸 활동지가 없어요</td></tr>');
   $('rvCards').innerHTML=rows.map(r=>{ const d=r.data, lk=(likes[r.team]||new Set()).size, c=cms[r.team]||[];
     const diff = rvHas(d.acc1)&&rvHas(d.acc2) ? (d.acc2-d.acc1) : null;
-    return '<details class="sheet rv-card" data-n="'+esc(r.team)+'" '+(opened.has(r.team)?'open':'')+'><summary>📒 '+esc(r.team)+'<small>'+esc(d.topic||'주제 미정')+' · '+(d.done?'✅ 제출 완료':'작성 중')+' · '+rvTime(r.updated_at)+'</small></summary>'+
+    return '<details class="sheet rv-card" data-n="'+esc(r.team)+'" '+(opened.has(r.team)?'open':'')+'><summary><span class="rv-ptitle">인공지능 기초 · 지도학습과 분류 (5/8차시) 디지털 학습지 · 반: '+esc(CONFIG.ROOM)+'</span>📒 '+esc(r.team)+'<small>'+esc(d.topic||'주제 미정')+' · '+(d.done?'✅ 제출 완료':'작성 중')+' · '+rvTime(r.updated_at)+'</small><button class="mini rv-pbtn" data-rvpdf="'+esc(r.team)+'">🖨️ 이 학생 PDF</button></summary>'+
       '<div class="rv-grid">'+
       '<div class="rv-sec"><h4>💭 도입 질문</h4>'+rvDl([['AI는 왜 틀렸을까?',rvV(d.q1)],['무엇을 바꿔야 할까?',rvV(d.q2)]])+'</div>'+
       '<div class="rv-sec"><h4>① 주제·프롬프트</h4>'+rvDl([['분류 주제',rvV(d.topic)],['레이블',rvV(d.classes)],['학습 유형',rvV(d.type)],['알고리즘',rvV(d.algo)],['고른 이유',rvV(d.why)],['클래스당 사진',rvV(d.perClass!=null?d.perClass+'장':'')],['훈련:테스트',rvV(d.split!=null?d.split+' : '+(100-d.split):'')]])+
@@ -1373,7 +1390,24 @@ $('rvQ').addEventListener('input',drawReview);
 $('rvOpen').onclick=()=>$$('.rv-card').forEach(x=>x.open=true);
 $('rvClose').onclick=()=>$$('.rv-card').forEach(x=>x.open=false);
 $('rvCsv').onclick=()=>{ if(!rvRows.length){ toast('아직 내려받을 기록이 없어요'); return; } reviewCsv(); };
-$('rvPrint').onclick=()=>{ $$('.rv-card').forEach(x=>x.open=true); setTimeout(()=>window.print(),100); };
+let rvPrinting=false, rvTitle=document.title;
+function rvAfterPrint(){ rvPrinting=false; document.body.classList.remove('rv-one'); $$('.rv-card.rv-sel').forEach(x=>x.classList.remove('rv-sel')); document.title=rvTitle; }
+window.addEventListener('afterprint', rvAfterPrint);
+function printSheets(name){
+  if(!rvRows.length){ toast('아직 인쇄할 활동지가 없어요'); return; }
+  rvPrinting=true;
+  $$('#rvCards details').forEach(x=>x.open=true);
+  if(name){
+    const c=[...$$('.rv-card')].find(x=>x.dataset.n===name); if(!c){ rvPrinting=false; return; }
+    c.classList.add('rv-sel'); document.body.classList.add('rv-one');
+  }
+  const day=new Date().toISOString().slice(0,10);
+  document.title = '활동지_'+CONFIG.ROOM+'_'+(name||'전체')+'_'+day;
+  toast('🖨️ 인쇄 창에서 "대상: PDF로 저장"을 고르면 PDF 파일이 돼요');
+  setTimeout(()=>{ window.print(); setTimeout(()=>{ if(rvPrinting) rvAfterPrint(); }, 500); }, 300);
+}
+$('rvPrint').onclick=()=>printSheets();
+$('rvCards').addEventListener('click',e=>{ const b=e.target.closest('[data-rvpdf]'); if(!b) return; e.preventDefault(); e.stopPropagation(); printSheets(b.dataset.rvpdf); });
 $('rvHome').onclick=()=>{ location.hash=''; };
 $('rvTbl').addEventListener('click',e=>{ const a=e.target.closest('[data-rvgo]'); if(!a) return; e.preventDefault();
   const c=[...$$('.rv-card')].find(x=>x.dataset.n===a.dataset.rvgo); if(c){ c.open=true; c.scrollIntoView({behavior:'smooth',block:'start'}); } });
