@@ -269,6 +269,33 @@ input,textarea{font-family:inherit}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal{background:#fff;border-radius:14px;padding:16px;max-width:640px;width:100%}
 body.student .board{padding:14px 12px 20px}
+/* ===== 활동지 확인하기 ===== */
+body.review .board{padding:14px 12px 20px}
+#rev{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;gap:12px}
+.rv-head{max-width:1100px}
+.rv-head .rv-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.rv-head input{border:1.5px solid #d9cfbf;border-radius:10px;padding:8px 10px;font-size:14px;min-width:160px}
+.rv-tbl{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:10px;overflow:hidden}
+.rv-tbl th,.rv-tbl td{border-bottom:1px solid #eee3d2;padding:7px 8px;text-align:left;vertical-align:top}
+.rv-tbl th{background:#2f5a43;color:#fff;font-weight:700;white-space:nowrap}
+.rv-tbl a{color:#2f5a43;font-weight:700}
+.rv-card{max-width:1100px;page-break-inside:avoid;break-inside:avoid}
+.rv-card>summary{cursor:pointer;font-size:19px;font-weight:900;list-style:none}
+.rv-card>summary small{font-size:13px;font-weight:500;color:#6b6257;margin-left:6px}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:12px}
+.rv-sec{background:#fff;border:1px solid #e7dece;border-radius:10px;padding:10px 12px;font-size:14px}
+.rv-sec h4{margin:0 0 6px;font-size:14.5px;color:#2f5a43}
+.rv-sec dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+.rv-sec dt{color:#6b6257;white-space:nowrap}
+.rv-sec dd{margin:0;word-break:break-all}
+.rv-empty{color:#b0a593}
+.rv-pre{white-space:pre-wrap;font-size:12.5px;background:#f6f1e7;border-radius:8px;padding:8px;margin:6px 0 0;max-height:260px;overflow:auto}
+@media print{
+  body{background:#fff;padding:0} .frame,.board{background:#fff!important;box-shadow:none!important;padding:0!important;border-radius:0}
+  .board::before,.board::after,.mode,.rv-tools,.toast{display:none!important}
+  .sheet{box-shadow:none!important;border:1px solid #ddd}
+  .rv-pre{max-height:none}
+}
 </style>
 </head>
 <body>
@@ -282,6 +309,7 @@ body.student .board{padding:14px 12px 20px}
       <div class="roles">
         <button class="role" data-role="teacher">🧑‍🏫 선생님 화면<small>전자칠판에 띄워 수업을 진행해요</small></button>
         <button class="role" data-role="student">🧑‍🎓 학생으로 참여<small>내 컴퓨터에서 쓰고 📤 보내기</small></button>
+        <button class="role" data-role="sheets">📋 활동지 확인하기<small>학생들이 보낸 활동지를 모아 봐요</small></button>
       </div>
     </div>
 
@@ -562,6 +590,25 @@ body.student .board{padding:14px 12px 20px}
       </div>
     </div>
 
+    <!-- 활동지 확인하기 (교사용) -->
+    <div id="rev" class="hidden">
+      <div class="sheet rv-head">
+        <h2>📋 활동지 확인하기</h2>
+        <p class="desc" id="rvSum">불러오는 중…</p>
+        <div class="rv-tools">
+          <input type="search" id="rvQ" placeholder="🔎 이름·주제로 찾기">
+          <button class="mini" id="rvReload">🔄 새로고침</button>
+          <button class="mini" id="rvOpen">📖 모두 펼치기</button>
+          <button class="mini" id="rvClose">📕 모두 접기</button>
+          <button class="mini fill" id="rvCsv">📥 엑셀(CSV) 내려받기</button>
+          <button class="mini fill" id="rvPrint">🖨️ 인쇄 · PDF 저장</button>
+          <button class="mini" id="rvHome">← 처음 화면</button>
+        </div>
+      </div>
+      <div class="sheet rv-head" style="padding:12px;overflow-x:auto"><table class="rv-tbl" id="rvTbl"></table></div>
+      <div id="rvCards" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+
     <div class="mode" id="mode"></div>
   </div>
 
@@ -590,8 +637,8 @@ body.student .board{padding:14px 12px 20px}
    교사: 주소#teacher (전자칠판) / 학생: 같은 주소로 접속 후 "학생으로 참여"
    ========================================================= */
 const CONFIG = {
-  SUPABASE_URL: 'https://xwkjphwpioybdcynztvf.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_O_Q9XsC_hRa2sD2hZ-8EgA_5okXuhG5',
+  SUPABASE_URL: 'https://cytczcwmcusytjgiqvsv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_gG0YJEIP5gc0RXzwMLLwlQ_OKjtsaRh',
   TABLE: 'vibe_prompts',
   ROOM: '공개수업',           // 예: '2-3반'
   TEACHER_PIN: '',           // 예: '0613'
@@ -1271,17 +1318,87 @@ $('loginBtn').onclick=async()=>{
   $('login').classList.add('hidden'); $('work').classList.remove('hidden'); renderSheet(); send('👋 '+n+' 님, 참여했어요!');
 };
 
+/* ---------------- 활동지 확인하기 (교사용) ---------------- */
+const IS_REV = location.hash === '#sheets';
+let rvRows=[], rvKey=null;
+const rvV = v => (v===''||v==null||(Array.isArray(v)&&!v.length)) ? '<span class="rv-empty">—</span>' : esc(Array.isArray(v)?v.join(', '):v);
+const rvTime = t => { try{ return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } };
+const rvHas = v => v!==''&&v!=null;
+const rvAcc = d => (rvHas(d.acc1) ? d.acc1+'%' : '—') + ' → ' + (rvHas(d.acc2) ? d.acc2+'%' : '—');
+function rvDl(pairs){ return '<dl>'+pairs.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'; }
+async function loadReview(force){
+  let rows; try{ rows=(await DB.list()).filter(r=>r.data); }catch(e){ $('rvSum').textContent='⚠ 기록을 불러오지 못했어요 — 인터넷 연결이나 저장소 설정을 확인해 주세요 ('+e.message+')'; return; }
+  const key=rows.map(r=>r.team+r.updated_at).join('|'); if(!force && key===rvKey) return; rvKey=key;
+  rvRows=rows.sort((a,b)=>String(a.team).localeCompare(String(b.team),'ko')); drawReview();
+}
+function drawReview(){
+  const q=($('rvQ').value||'').trim().toLowerCase();
+  const rows=rvRows.filter(r=>!q || (r.team+' '+(r.data.topic||'')).toLowerCase().includes(q));
+  const {likes,cms}=galAgg(rvRows);
+  const done=rvRows.filter(r=>r.data.done).length, links=rvRows.filter(r=>isUrl(r.data.modelUrl)).length;
+  $('rvSum').innerHTML='참여 <b>'+rvRows.length+'명</b> · 학습지 제출 완료 <b>'+done+'명</b> · 모델 링크 <b>'+links+'개</b> · 반: '+esc(CONFIG.ROOM)+(q?' · 검색 결과 '+rows.length+'명':'');
+  const opened=new Set([...document.querySelectorAll('.rv-card[open]')].map(x=>x.dataset.n));
+  $('rvTbl').innerHTML='<tr><th>#</th><th>이름</th><th>분류 주제</th><th>알고리즘</th><th>코랩 실행</th><th>해결한 오류</th><th>정확도(전→후)</th><th>모델 링크</th><th>제출</th><th>마지막 보낸 시각</th></tr>'+
+    (rows.length ? rows.map((r,i)=>{ const d=r.data; return '<tr><td>'+(i+1)+'</td><td><a href="#" data-rvgo="'+esc(r.team)+'">'+esc(r.team)+'</a></td><td>'+rvV(d.topic)+'</td><td>'+rvV(d.algo)+'</td><td>'+(d.run?'✅':'—')+'</td><td>'+((d.debug||[]).length)+'개</td><td>'+rvAcc(d)+'</td><td>'+(isUrl(d.modelUrl)?'🔗':'—')+'</td><td>'+(d.done?'✅ 제출':'작성 중')+'</td><td>'+rvTime(r.updated_at)+'</td></tr>'; }).join('')
+      : '<tr><td colspan="10" style="text-align:center;color:#8a8175;padding:18px">아직 보낸 활동지가 없어요</td></tr>');
+  $('rvCards').innerHTML=rows.map(r=>{ const d=r.data, lk=(likes[r.team]||new Set()).size, c=cms[r.team]||[];
+    const diff = rvHas(d.acc1)&&rvHas(d.acc2) ? (d.acc2-d.acc1) : null;
+    return '<details class="sheet rv-card" data-n="'+esc(r.team)+'" '+(opened.has(r.team)?'open':'')+'><summary>📒 '+esc(r.team)+'<small>'+esc(d.topic||'주제 미정')+' · '+(d.done?'✅ 제출 완료':'작성 중')+' · '+rvTime(r.updated_at)+'</small></summary>'+
+      '<div class="rv-grid">'+
+      '<div class="rv-sec"><h4>💭 도입 질문</h4>'+rvDl([['AI는 왜 틀렸을까?',rvV(d.q1)],['무엇을 바꿔야 할까?',rvV(d.q2)]])+'</div>'+
+      '<div class="rv-sec"><h4>① 주제·프롬프트</h4>'+rvDl([['분류 주제',rvV(d.topic)],['레이블',rvV(d.classes)],['학습 유형',rvV(d.type)],['알고리즘',rvV(d.algo)],['고른 이유',rvV(d.why)],['클래스당 사진',rvV(d.perClass!=null?d.perClass+'장':'')],['훈련:테스트',rvV(d.split!=null?d.split+' : '+(100-d.split):'')]])+
+        (d.prompt?'<details><summary style="cursor:pointer;margin-top:6px;font-weight:700">📝 프롬프트 보기</summary><div class="rv-pre">'+esc(d.prompt)+'</div></details>':'')+'</div>'+
+      '<div class="rv-sec"><h4>② 바이브 코딩</h4>'+rvDl([['코랩 실행',d.run?'✅ 실행 성공':'<span class="rv-empty">아직</span>'],['디버깅 기록',(d.debug||[]).length?(d.debug||[]).map(b=>'🐞 '+esc(b.err)+'<br>🛠️ '+esc(b.fix)).join('<hr style="border:none;border-top:1px dashed #e7dece;margin:4px 0">'):rvV('')]])+'</div>'+
+      '<div class="rv-sec"><h4>③ 성능 평가</h4>'+rvDl([['정확도',rvAcc(d)+(diff!==null?' ('+(diff>=0?'+':'')+diff+'%p)':'')],['오분류 원인',rvV(d.causes)],['개선 방법',rvV(d.improve)]])+'</div>'+
+      '<div class="rv-sec"><h4>④ 모델 갤러리</h4>'+rvDl([['모델 링크',isUrl(d.modelUrl)?'<a href="'+esc(d.modelUrl)+'" target="_blank" rel="noopener">'+esc(d.modelUrl)+'</a>':rvV(d.modelUrl)],['체험 방법',rvV(d.modelHow)],['받은 좋아요',lk+'개'],['받은 댓글',c.length?c.map(x=>'💬 <b>'+esc(x.from)+'</b>: '+esc(x.text)).join('<br>'):rvV('')]])+'</div>'+
+      '<div class="rv-sec"><h4>⑤ 정리</h4>'+rvDl([['오늘 배운 점',rvV(d.reflect)],['데이터 편향 생각',rvV(d.ethic)],['제출',d.done?'✅ 제출 완료':'<span class="rv-empty">아직 제출 전</span>']])+'</div>'+
+      '</div></details>'; }).join('');
+}
+function reviewCsv(){
+  const cols=[['이름',r=>r.team],['분류 주제',r=>r.data.topic],['레이블',r=>(r.data.classes||[]).join(' / ')],['학습 유형',r=>r.data.type],['알고리즘',r=>r.data.algo],['고른 이유',r=>r.data.why],['클래스당 사진',r=>r.data.perClass],['훈련 비율',r=>r.data.split],
+    ['도입: 왜 틀렸을까',r=>r.data.q1],['도입: 무엇을 바꿀까',r=>r.data.q2],['코랩 실행',r=>r.data.run?'O':''],['디버깅 기록',r=>(r.data.debug||[]).map(b=>b.err+' => '+b.fix).join(' | ')],
+    ['개선 전 정확도',r=>r.data.acc1],['개선 후 정확도',r=>r.data.acc2],['오분류 원인',r=>(r.data.causes||[]).join(', ')],['개선 방법',r=>r.data.improve],['모델 링크',r=>r.data.modelUrl],['체험 방법',r=>r.data.modelHow],
+    ['오늘 배운 점',r=>r.data.reflect],['데이터 편향 생각',r=>r.data.ethic],['제출 완료',r=>r.data.done?'O':''],['마지막 보낸 시각',r=>rvTime(r.updated_at)],['프롬프트',r=>r.data.prompt]];
+  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='\uFEFF'+[cols.map(c=>cell(c[0])).join(','),...rvRows.map(r=>cols.map(c=>cell(c[1](r))).join(','))].join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='활동지_'+CONFIG.ROOM+'_'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+function startReview(){
+  $('rev').classList.remove('hidden'); loadReview(true);
+  setInterval(()=>loadReview(false), CONFIG.POLL_MS*4);
+}
+$('rvReload').onclick=()=>loadReview(true).then(()=>toast('🔄 새로 불러왔어요'));
+$('rvQ').addEventListener('input',drawReview);
+$('rvOpen').onclick=()=>$$('.rv-card').forEach(x=>x.open=true);
+$('rvClose').onclick=()=>$$('.rv-card').forEach(x=>x.open=false);
+$('rvCsv').onclick=()=>{ if(!rvRows.length){ toast('아직 내려받을 기록이 없어요'); return; } reviewCsv(); };
+$('rvPrint').onclick=()=>{ $$('.rv-card').forEach(x=>x.open=true); setTimeout(()=>window.print(),100); };
+$('rvHome').onclick=()=>{ location.hash=''; };
+$('rvTbl').addEventListener('click',e=>{ const a=e.target.closest('[data-rvgo]'); if(!a) return; e.preventDefault();
+  const c=[...$$('.rv-card')].find(x=>x.dataset.n===a.dataset.rvgo); if(c){ c.open=true; c.scrollIntoView({behavior:'smooth',block:'start'}); } });
+
 /* ---------------- 시작 ---------------- */
 window.addEventListener('storage',e=>{ if(e.key===LKEY){ if(IS_STU){ if(tab===4) loadStuBoard(); if(tab===6) loadGallery(); } else { refresh(); } } });
 window.addEventListener('hashchange',()=>location.reload());
 $$('[data-role]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.role; });
-if(!IS_STU && !IS_TCH){
+if(!IS_STU && !IS_TCH && !IS_REV){
   $$('.scene').forEach(s=>s.classList.add('hidden')); $('tray').classList.add('hidden'); $('roleSel').classList.remove('hidden');
 }else if(IS_STU){
   document.body.classList.add('student');
   $$('.scene').forEach(s=>s.classList.add('hidden')); $('tray').classList.add('hidden'); $('stu').classList.remove('hidden');
   const prev=ls('cls5_me_'+CONFIG.ROOM); if(prev&&prev.name) $('inName').value=prev.name;
   setInterval(()=>{ if(tab===4) loadStuBoard(); if(tab===6) loadGallery(); }, CONFIG.POLL_MS+1500);
+}else if(IS_REV){
+  document.body.classList.add('review');
+  $$('.scene').forEach(s=>s.classList.add('hidden')); $('tray').classList.add('hidden');
+  let ok=!CONFIG.TEACHER_PIN; try{ if(sessionStorage.getItem('cls5_pin')===CONFIG.TEACHER_PIN) ok=true; }catch(e){}
+  if(ok) startReview();
+  else{
+    $('pinBox').classList.remove('hidden');
+    const tryRevPin=()=>{ if($('pinIn').value===CONFIG.TEACHER_PIN){ try{ sessionStorage.setItem('cls5_pin',CONFIG.TEACHER_PIN); }catch(e){} $('pinBox').classList.add('hidden'); startReview(); } else { $('pinMsg').textContent='비밀번호가 달라요'; $('pinIn').value=''; } };
+    $('pinBtn').onclick=tryRevPin; $('pinIn').addEventListener('keydown',e=>{ if(e.key==='Enter') tryRevPin(); }); $('pinIn').focus();
+  }
 }else{
   const startTeacher=()=>{ go(1); setInterval(()=>{ if(cur===3||cur>=6) refresh(); }, CONFIG.POLL_MS); };
   let unlocked=!CONFIG.TEACHER_PIN; try{ if(sessionStorage.getItem('cls5_pin')===CONFIG.TEACHER_PIN) unlocked=true; }catch(e){}
